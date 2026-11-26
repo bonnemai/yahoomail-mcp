@@ -1,6 +1,6 @@
 # Yahoo Mail MCP
 
-Private MCP server for a Yahoo Mail account. It runs on a Mac with Docker Compose or Apple Container, using the same Dockerfile in both cases. The server connects to Yahoo over IMAP/TLS and exposes its tools at **`http://127.0.0.1:8000/mcp`**. No model API key or local database is required.
+Private Yahoo Mail MCP server. It runs locally with Docker Compose or Apple Container, and is also deployed remotely in AWS Lambda multi-user mode at **`https://rl4j5qsgk2.execute-api.eu-west-2.amazonaws.com/mcp`**. No model API key or local database is required.
 
 ![alt text](image.png)
 
@@ -145,6 +145,45 @@ For local clients, set `YAHOO_MCP_TOKEN` to a random value of at least 32 ASCII 
 The Lambda multi-user profile in [LAMBDA.md](./LAMBDA.md) uses Yahoo OAuth to connect each user to their own mailbox. After OAuth login, Lambda issues a per-user MCP session token. The token identifies the user; it never contains the Yahoo password or OAuth refresh token. Reviewed moves to Trash are available only when explicitly enabled; drafts and sending are not exposed remotely.
 
 The local bearer token, when enabled, protects the single mailbox configured in `.env`. It is not a multi-user identity system and must not contain Yahoo credentials.
+
+### AWS Lambda multi-user endpoint
+
+The deployed multi-user MCP endpoint is:
+
+```text
+https://rl4j5qsgk2.execute-api.eu-west-2.amazonaws.com/mcp
+```
+
+Before connecting, authorize a Yahoo mailbox through:
+
+```text
+https://rl4j5qsgk2.execute-api.eu-west-2.amazonaws.com/oauth/start
+```
+
+After Yahoo authorization, copy the one-time MCP session token shown by the callback page into the client configuration as its bearer token. Each user must authorize their own Yahoo mailbox; never share a session token or paste Yahoo credentials into chat.
+
+For the complete AWS deployment and OAuth setup, see [LAMBDA.md](./LAMBDA.md).
+
+### Yahoo domain verification: bonnemai.com
+
+Yahoo domain verification is pending: Yahoo currently reports **Couldn't locate the TXT record**. Add the following record with the DNS provider hosting `bonnemai.com`:
+
+| Field | Value |
+|---|---|
+| Type | `TXT` |
+| Name / Host | `@` (the root domain `bonnemai.com`; use the provider's required notation) |
+| Value | `yahoo-verification-key=+lmKElB9aFxBOvfrAq4C+Y5z7DiGBH+WS8Q8Wm1P/r4=` |
+| TTL | Provider default |
+
+Keep the entire value, including the prefix and trailing `=`. Add a separate TXT record; do not replace existing SPF, DKIM, DMARC, or other verification records. This is a domain-ownership verification record, not a DKIM key.
+
+Yahoo advises allowing up to 24 hours for DNS changes to be processed. Check the published record with:
+
+```sh
+dig +short TXT bonnemai.com
+```
+
+When the Yahoo verification value appears, retry verification in Yahoo. Domain verification alone does not grant the application's Mail OAuth permission (`mail-r`); that access must also be approved/enabled by Yahoo.
 
 ## 5. Test drafts and trash
 

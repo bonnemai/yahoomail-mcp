@@ -13,3 +13,6 @@ build/
 samconfig.toml
 .env.*
 !.env.example
+yahoo-oauth-secret.json
+yahoo-mcp-secret-arn.txt
+yahoo-mail-mcp-agensi.zip
